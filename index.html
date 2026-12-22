@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#e2a526">
+<title>Who&#x27;s Paying? / منو بيدفع؟</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Who&#x27;s Paying? / منو بيدفع؟">
+<meta property="og:url" content="https://draftshelf.github.io/whos-paying/">
+<meta property="og:image" content="https://draftshelf.github.io/whos-paying/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:,">
+<style>
+#gate{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px 18px;color:#17130f;font-family:Impact,"Arial Narrow",system-ui,sans-serif;z-index:99;
+background:repeating-conic-gradient(from 5deg at 50% 34%,#e2a526 0 11.25deg,#cf8c1b 0 22.5deg)}
+#gate[hidden]{display:none}
+#gate *{box-sizing:border-box}
+#gate img{display:block;width:min(420px,100%);height:auto;border:4px solid #17130f;box-shadow:8px 9px 0 #17130f;transform:rotate(-1.4deg);background:#b7331d}
+#gate form{display:flex;flex-direction:column;gap:14px;width:min(352px,100%)}
+#gate .row{display:flex;gap:10px}
+#gate input{flex:1;min-width:0;height:56px;padding:0 12px;border:3px solid #17130f;border-radius:0;background:#f4e6c8;color:#17130f;font:18px ui-monospace,Menlo,Consolas,monospace;outline:none;text-align:center;direction:ltr}
+#gate input::placeholder{color:#6d5a3c;font-family:system-ui,sans-serif;opacity:1}
+#gate input:focus{box-shadow:0 0 0 3px #b7331d}
+#gate button{height:56px;border:3px solid #17130f;border-radius:0;font:700 19px system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#gate button:focus-visible{outline:3px solid #f4e6c8;outline-offset:-7px}
+#gate button:active{transform:translate(2px,3px)}
+#gate .side{background:#17130f;color:#f4e6c8;padding:0 14px;font-size:16px}
+#openit{background:#b7331d;color:#f4e6c8;box-shadow:5px 6px 0 #17130f;font-size:24px}
+#openit:disabled{opacity:.6}
+#gate p{margin:0;text-align:center;font:600 17px system-ui,sans-serif;min-height:1.4em}
+#gateerr{color:#7d1f12;font-weight:800!important}
+</style>
+</head>
+<body>
+<section id="gate" hidden>
+  <img src="preview.png" width="1200" height="630" alt="Who&#x27;s Paying? / منو بيدفع؟">
+  <form id="gateform">
+    <div class="row"><input id="keyin" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" class="side" id="showit"></button></div>
+    <div class="row"><button type="button" class="side" id="pasteit" style="flex:1"></button><button id="openit" style="flex:2"></button></div>
+  </form>
+  <p id="gatehint"></p>
+  <p id="gateerr" aria-live="polite"></p>
+</section>
+<script>
+(() => {
+  "use strict";
+  const T = {
+    en: { ask: "The password", open: "Open", paste: "Paste", show: "Show", hint: "It's in the group chat", wrong: "That's not it.", changed: "The password changed", fail: "Couldn't load. Try again." },
+    ar: { ask: "الرقم السري", open: "افتح", paste: "الصق", show: "بيّن", hint: "تلقاه في القروب", wrong: "مب هذي.", changed: "تغيّر الرقم السري", fail: "ما فتح. جرّب مرة ثانية." }
+  };
+  let lang = null;
+  try { lang = localStorage.getItem("wp-lang"); } catch (e) { lang = null; }
+  if (lang !== "ar" && lang !== "en") lang = /^ar\b/i.test(navigator.language || "") ? "ar" : "en";
+  const w = T[lang], $ = id => document.getElementById(id);
+  document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  $("keyin").placeholder = w.ask; $("keyin").setAttribute("aria-label", w.ask);
+  $("openit").textContent = w.open; $("pasteit").textContent = w.paste; $("showit").textContent = w.show; $("gatehint").textContent = w.hint;
+  const te = new TextEncoder(), td = new TextDecoder();
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+  const K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+  const H0 = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const W = new Uint32Array(64);
+  function compress(st, m) {
+    for (let i = 0; i < 16; i++) W[i] = m[i];
+    for (let i = 16; i < 64; i++) {
+      const a = W[i - 15], b = W[i - 2];
+      const s0 = ((a >>> 7) | (a << 25)) ^ ((a >>> 18) | (a << 14)) ^ (a >>> 3);
+      const s1 = ((b >>> 17) | (b << 15)) ^ ((b >>> 19) | (b << 13)) ^ (b >>> 10);
+      W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+    }
+    let [a, b, c, d, e, f, g, h] = st;
+    for (let i = 0; i < 64; i++) {
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const t1 = (h + S1 + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    st[0] = (st[0] + a) | 0; st[1] = (st[1] + b) | 0; st[2] = (st[2] + c) | 0; st[3] = (st[3] + d) | 0;
+    st[4] = (st[4] + e) | 0; st[5] = (st[5] + f) | 0; st[6] = (st[6] + g) | 0; st[7] = (st[7] + h) | 0;
+  }
+  function words(bytes) { const w = new Uint32Array(bytes.length / 4); for (let i = 0; i < w.length; i++) w[i] = (bytes[4 * i] << 24) | (bytes[4 * i + 1] << 16) | (bytes[4 * i + 2] << 8) | bytes[4 * i + 3]; return w; }
+  function padState(key32, pad) { const k = new Uint8Array(64); k.set(key32); for (let i = 0; i < 64; i++) k[i] ^= pad; const st = Int32Array.from(H0); compress(st, words(k)); return st; }
+  function keystream(encKey, iv, length) {
+    const ipad = padState(encKey, 0x36), opad = padState(encKey, 0x5c);
+    const out = new Uint8Array(Math.ceil(length / 32) * 32);
+    const m1 = new Uint32Array(16), m2 = new Uint32Array(16), ivw = words(iv), st = new Int32Array(8);
+    m1[5] = 0x80000000; m1[15] = (64 + 20) * 8;
+    m2[8] = 0x80000000; m2[15] = (64 + 32) * 8;
+    for (let i = 0; i < 4; i++) m1[i] = ivw[i];
+    for (let blk = 0, o = 0; o < length; blk++, o += 32) {
+      m1[4] = blk;
+      st.set(ipad); compress(st, m1);
+      for (let i = 0; i < 8; i++) m2[i] = st[i];
+      st.set(opad); compress(st, m2);
+      for (let i = 0; i < 8; i++) { const v = st[i]; out[o + 4 * i] = v >>> 24; out[o + 4 * i + 1] = (v >>> 16) & 255; out[o + 4 * i + 2] = (v >>> 8) & 255; out[o + 4 * i + 3] = v & 255; }
+    }
+    return out;
+  }
+  let derived = null;
+  async function keysFor(key, salt) {
+    const s = salt.join(",");
+    if (derived && derived.s === s && derived.key === key) return derived;
+    const base = await crypto.subtle.importKey("raw", te.encode(key), "PBKDF2", false, ["deriveBits"]);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 200000 }, base, 512));
+    derived = { s, key, enc: bits.slice(0, 32), mac: await crypto.subtle.importKey("raw", bits.slice(32), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]) };
+    return derived;
+  }
+  async function unlock(text, key) {
+    const d = JSON.parse(text), salt = b64(d.salt), iv = b64(d.iv), ct = b64(d.ct), tag = b64(d.tag);
+    const k = await keysFor(key, salt);
+    const mac = new Uint8Array(await crypto.subtle.sign("HMAC", k.mac, cat(salt, iv, ct)));
+    if (mac.length !== tag.length || mac.some((v, i) => v !== tag[i])) throw new Error("wrong key");
+    const ks = keystream(k.enc, iv, ct.length);
+    for (let i = 0; i < ct.length; i++) ct[i] ^= ks[i];
+    return ct;
+  }
+  async function get(url) { const r = await fetch(url, { cache: "no-cache" }); if (!r.ok) throw new Error(String(r.status)); return r.text(); }
+  let KEY = null, MAP = null;
+  const blobs = new Map();
+  function asset(path) {
+    if (!blobs.has(path)) {
+      const e = MAP[path];
+      if (!e) return Promise.resolve(path);
+      blobs.set(path, get("a/" + e.n + ".enc").then(t => unlock(t, KEY)).then(b => URL.createObjectURL(new Blob([b], { type: e.type }))));
+    }
+    return blobs.get(path);
+  }
+  async function open(key) {
+    const pageText = await get("p/index.enc");
+    const page = JSON.parse(td.decode(await unlock(pageText, key)));
+    KEY = key;
+    MAP = JSON.parse(td.decode(await unlock(await get("a/map.enc"), key)));
+    try { localStorage.setItem("wp-key", key); } catch (e) { }
+    window.WP_LOCKED = true;
+    document.title = page.title;
+    for (let i = 0; i < page.head_scripts; i++) run(page.scripts[i]);
+    let css = page.css;
+    const urls = [...new Set([...css.matchAll(/url\("([^"]+)"\)/g)].map(m => m[1]))];
+    const got = await Promise.all(urls.map(asset));
+    urls.forEach((u, i) => { css = css.split('url("' + u + '")').join('url("' + got[i] + '")'); });
+    const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+    document.getElementById("gate").remove();
+    document.body.insertAdjacentHTML("afterbegin", page.body);
+    for (let i = page.head_scripts; i < page.scripts.length; i++) run(page.scripts[i]);
+  }
+  function run(code) { const sc = document.createElement("script"); sc.textContent = code; document.body.appendChild(sc); }
+  const clean = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  function ask(msg) { $("gate").hidden = false; $("gateerr").textContent = msg || ""; }
+  let busy = false;
+  $("gateform").addEventListener("submit", async e => {
+    e.preventDefault();
+    const key = clean($("keyin").value);
+    if (busy) return;
+    if (!key) { $("keyin").focus(); return; }
+    busy = true; $("openit").disabled = true; $("gateerr").textContent = "";
+    let msg = "";
+    try { await open(key); } catch (err) { msg = err.message === "wrong key" ? w.wrong : w.fail; }
+    busy = false;
+    if ($("gate")) { $("openit").disabled = false; ask(msg); }
+  });
+  $("showit").addEventListener("click", () => { const i = $("keyin"); i.type = i.type === "password" ? "text" : "password"; });
+  $("pasteit").addEventListener("click", async () => {
+    try { $("keyin").value = (await navigator.clipboard.readText()).trim(); } catch (e) { $("keyin").focus(); }
+  });
+  let saved = null;
+  try { saved = localStorage.getItem("wp-key"); } catch (e) { saved = null; }
+  if (saved) open(saved).catch(err => {
+    if (err.message !== "wrong key") { ask(w.fail); $("keyin").value = saved; return; }
+    try { localStorage.removeItem("wp-key"); } catch (e) { }
+    ask(w.changed);
+  });
+  else ask();
+})();
+</script>
+</body>
+</html>
